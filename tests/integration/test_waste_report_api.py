@@ -186,5 +186,38 @@ def test_update_with_an_old_version_is_refused(api, token):
 
 def test_update_without_if_match_is_428(api, token):
     created = submit(api, token()).json()
-    r = api.patch(f"/reports/{created['id']}", json={"status": "invalid"}, headers=token())
+    r = api.patch(f"/reports/{created['id']}", json={"amount_bucket": "low"}, headers=token())
     assert r.status_code == 428
+
+
+# ---------- re-check (observed_at on PATCH) ----------
+
+
+def test_recheck_moves_observed_at_forward(api, token):
+    seen = (datetime.now(UTC) - timedelta(hours=5)).replace(microsecond=0)
+    created = submit(api, token(), observed_at=seen.isoformat()).json()
+    rechecked = datetime.now(UTC).replace(microsecond=0)
+    r = api.patch(
+        f"/reports/{created['id']}",
+        json={"observed_at": rechecked.isoformat()},
+        headers={**token(), "If-Match": '"1"'},
+    )
+    assert r.status_code == 200
+    assert datetime.fromisoformat(r.json()["observed_at"]) == rechecked
+
+
+@pytest.mark.parametrize(
+    "when",
+    [timedelta(days=1), timedelta(hours=-10)],
+    ids=["in-the-future", "earlier-than-current"],
+)
+def test_recheck_with_a_bad_time_is_rejected(api, token, when):
+    seen = datetime.now(UTC) - timedelta(hours=5)
+    created = submit(api, token(), observed_at=seen.isoformat()).json()
+    r = api.patch(
+        f"/reports/{created['id']}",
+        json={"observed_at": (datetime.now(UTC) + when).isoformat()},
+        headers={**token(), "If-Match": '"1"'},
+    )
+    assert r.status_code == 422
+    assert error_fields(r) == ["observed_at"]

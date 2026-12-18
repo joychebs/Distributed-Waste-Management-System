@@ -10,11 +10,12 @@ scenarios in the Feature 18 design document §12.
 | Negative (§12.2) | missing fields, bad coordinates, unknown waste type or amount, bad or future timestamp, malformed JSON, reporter in the body → `422` with the field named |
 | Security | no token or a fake token → `401`; another district → `404`; a citizen changing the status → `403` |
 | Updates | current version → `200` and version 2; old version → `412` with no lost update; no `If-Match` → `428` |
+| Re-check | a field agent moves `observed_at` forward → `200`; a time in the future or earlier than the current one → `422` |
 
 ## Run
 
 ```bash
-pip install pytest httpx "pyjwt[crypto]"
+pip install -r tests/integration/requirements.txt
 
 # in services/locations (PR #95): create a dev key pair, then start the service trusting it
 python scripts/dev_token.py

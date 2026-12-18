@@ -14,9 +14,12 @@ import time
 import uuid
 from collections.abc import Callable
 
-import httpx
-import jwt
 import pytest
+
+# Missing test dependencies skip the suite instead of failing on import
+# (install them with: pip install -r tests/integration/requirements.txt).
+httpx = pytest.importorskip("httpx")
+jwt = pytest.importorskip("jwt")
 
 BASE_URL = os.environ.get("BASE_URL", "").rstrip("/")
 
